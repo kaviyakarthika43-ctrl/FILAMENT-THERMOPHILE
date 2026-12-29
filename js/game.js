@@ -441,16 +441,22 @@
       this.poweredColonies = poweredColonies;
 
       if (totalColonies > 0 && poweredColonies === totalColonies && !this.levelCleared) {
-        this.levelCleared = true;
-        this.btnNext.disabled = false;
-        const isLast = this.levelIndex === LEVELS.length - 1;
-        this.winTitle.textContent = isLast ? "All Sectors Stabilized!" : "Sector Stabilized";
-        this.winSubtitle.textContent = isLast
-          ? `Completed in ${this.moves} moves. Restarting from Sector 1 on continue.`
-          : `All ${totalColonies} thermophile colonies thriving at 1490°C in ${this.moves} moves.`;
-        this.btnOverlayNext.textContent = isLast ? "Play Again" : "Next Sector";
-        this.winOverlay.classList.remove("hidden");
+        this.completeLevel(`All ${totalColonies} thermophile colonies thriving at 1490°C.`);
       }
+    }
+
+    completeLevel(reason) {
+      if (this.levelCleared) return;
+      this.levelCleared = true;
+      this.btnNext.disabled = false;
+      const isLast = this.levelIndex === LEVELS.length - 1;
+      const efficiencyBonus = Math.max(0, 500 - this.moves * 40);
+      const totalScore = 1000 + efficiencyBonus;
+
+      this.winTitle.textContent = isLast ? "All Sectors Stabilized!" : `${LEVELS[this.levelIndex].name} Complete`;
+      this.winSubtitle.textContent = `${reason} | Score: ${totalScore} pts (Moves: ${this.moves}, Efficiency: +${efficiencyBonus})`;
+      this.btnOverlayNext.textContent = isLast ? "Play Again" : "Next Level";
+      this.winOverlay.classList.remove("hidden");
     }
 
     updateHUD() {
@@ -546,6 +552,9 @@
               if (tile.doorPower >= tile.doorRequired) {
                 tile.doorOpen = true;
                 this.spawnEmbers(r, c, 10);
+                if (this.levelIndex === 0) {
+                  this.completeLevel("Auxiliary door powered with cooling embers!");
+                }
               }
             }
             tile.heat = tile.doorOpen ? 620 : -18 + Math.round((tile.doorPower / tile.doorRequired) * 200);
