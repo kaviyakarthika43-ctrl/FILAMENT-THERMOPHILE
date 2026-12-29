@@ -103,6 +103,7 @@
       this.movesDisplay = document.getElementById("moves-display");
       this.coloniesDisplay = document.getElementById("colonies-display");
       this.btnMenu = document.getElementById("btn-menu");
+      this.btnPause = document.getElementById("btn-pause");
       this.btnReset = document.getElementById("btn-reset");
       this.btnNext = document.getElementById("btn-next");
       this.loadingOverlay = document.getElementById("loading-overlay");
@@ -123,6 +124,10 @@
       this.tutorialBack = document.getElementById("tutorial-back");
       this.settingsBack = document.getElementById("settings-back");
       this.exitReignite = document.getElementById("exit-reignite");
+      this.pauseOverlay = document.getElementById("pause-overlay");
+      this.pauseResume = document.getElementById("pause-resume");
+      this.pauseRestart = document.getElementById("pause-restart");
+      this.pauseMenu = document.getElementById("pause-menu");
       this.settingGlow = document.getElementById("setting-glow");
       this.settingEmbers = document.getElementById("setting-embers");
 
@@ -135,6 +140,8 @@
       this.cols = 0;
       this.boardRect = { x: 0, y: 0, size: 0, cell: 0 };
       this.hoverCell = null;
+      this.cursor = { row: 0, col: 0, x: 0, y: 0 };
+      this.paused = false;
       this.levelCleared = false;
       this.time = 0;
       this.lastFrame = 0;
@@ -153,6 +160,7 @@
       this.canvas.addEventListener("click", (e) => this.onCanvasClick(e));
 
       this.btnMenu.addEventListener("click", () => this.showScreen("menu"));
+      this.btnPause.addEventListener("click", () => this.togglePause());
       this.btnReset.addEventListener("click", () => this.loadLevel(this.levelIndex));
       this.btnNext.addEventListener("click", () => this.nextLevel());
       this.btnOverlayNext.addEventListener("click", () => this.nextLevel());
@@ -169,6 +177,15 @@
       this.tutorialBack.addEventListener("click", () => this.showScreen("menu"));
       this.settingsBack.addEventListener("click", () => this.showScreen("menu"));
       this.exitReignite.addEventListener("click", () => this.showScreen("menu"));
+      this.pauseResume.addEventListener("click", () => this.setPaused(false));
+      this.pauseRestart.addEventListener("click", () => {
+        this.setPaused(false);
+        this.loadLevel(this.levelIndex);
+      });
+      this.pauseMenu.addEventListener("click", () => {
+        this.setPaused(false);
+        this.showScreen("menu");
+      });
 
       this.settingGlow.addEventListener("change", (e) => {
         this.settings.glow = e.target.checked;
@@ -179,13 +196,61 @@
 
       window.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          this.setPaused(false);
           this.showScreen("menu");
-        } else if (e.key === "r" || e.key === "R") {
+          return;
+        }
+        if (e.key === "p" || e.key === "P") {
+          this.togglePause();
+          return;
+        }
+        if (this.paused) return;
+
+        if (e.key === "r" || e.key === "R") {
           this.loadLevel(this.levelIndex);
         } else if ((e.key === "n" || e.key === "N") && this.levelCleared) {
           this.nextLevel();
+        } else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+          this.moveCursor(-1, 0);
+        } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+          this.moveCursor(1, 0);
+        } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+          this.moveCursor(0, -1);
+        } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+          this.moveCursor(0, 1);
+        } else if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          this.rotateTileAt(this.cursor.row, this.cursor.col);
         }
       });
+    }
+
+    setPaused(state) {
+      this.paused = state;
+      this.pauseOverlay.classList.toggle("hidden", !state);
+      this.btnPause.textContent = state ? "Resume" : "Pause";
+    }
+
+    togglePause() {
+      this.setPaused(!this.paused);
+    }
+
+    moveCursor(dr, dc) {
+      if (!this.rows || !this.cols) return;
+      this.cursor.row = Math.max(0, Math.min(this.rows - 1, this.cursor.row + dr));
+      this.cursor.col = Math.max(0, Math.min(this.cols - 1, this.cursor.col + dc));
+    }
+
+    rotateTileAt(row, col) {
+      if (this.paused || this.levelCleared) return;
+      const tile = this.grid[row]?.[col];
+      if (!tile || tile.type === "S" || tile.type === "X") return;
+
+      tile.rot = (tile.rot + 1) % 4;
+      this.moves += 1;
+      this.spawnEmbers(row, col, 6);
+      this.evaluateThermalFlow();
+      this.updateHUD();
     }
 
     showScreen(name) {
@@ -282,22 +347,22 @@
     }
 
     onPointerMove(e) {
-      this.hoverCell = this.getCellFromPointer(e);
+      if (this.paused) return;
+      const hit = this.getCellFromPointer(e);
+      this.hoverCell = hit;
+      if (hit) {
+        this.cursor.row = hit.row;
+        this.cursor.col = hit.col;
+      }
     }
 
     onCanvasClick(e) {
-      if (this.levelCleared) return;
+      if (this.paused || this.levelCleared) return;
       const hit = this.getCellFromPointer(e);
       if (!hit) return;
-
-      const tile = this.grid[hit.row][hit.col];
-      if (tile.type === "S" || tile.type === "X") return;
-
-      tile.rot = (tile.rot + 1) % 4;
-      this.moves += 1;
-      this.spawnEmbers(hit.row, hit.col, 6);
-      this.evaluateThermalFlow();
-      this.updateHUD();
+      this.cursor.row = hit.row;
+      this.cursor.col = hit.col;
+      this.rotateTileAt(hit.row, hit.col);
     }
 
     evaluateThermalFlow() {
@@ -388,7 +453,17 @@
     }
 
     update(dt) {
+      if (this.paused) return;
       this.time += dt;
+
+      const { x, y, cell } = this.boardRect;
+      if (cell) {
+        const targetX = x + this.cursor.col * cell + cell / 2;
+        const targetY = y + this.cursor.row * cell + cell / 2;
+        const ease = Math.min(1, dt * 18);
+        this.cursor.x += (targetX - this.cursor.x) * ease;
+        this.cursor.y += (targetY - this.cursor.y) * ease;
+      }
 
       for (let r = 0; r < this.rows; r += 1) {
         for (let c = 0; c < this.cols; c += 1) {
@@ -433,6 +508,21 @@
         for (let c = 0; c < this.cols; c += 1) {
           this.drawTile(r, c, x + c * cell, y + r * cell, cell);
         }
+      }
+
+      // Draw operator cursor reticle
+      if (this.cursor.x && this.cursor.y) {
+        const pulse = 1 + 0.05 * Math.sin(this.time * 6);
+        const r = (cell * 0.44) * pulse;
+        ctx.save();
+        ctx.strokeStyle = "#ffd28a";
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = "rgba(255, 130, 50, 0.85)";
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.roundRect(this.cursor.x - r, this.cursor.y - r, r * 2, r * 2, 10);
+        ctx.stroke();
+        ctx.restore();
       }
 
       // Draw ember particles
