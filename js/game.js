@@ -102,6 +102,11 @@
       this.levelDisplay = document.getElementById("level-display");
       this.movesDisplay = document.getElementById("moves-display");
       this.coloniesDisplay = document.getElementById("colonies-display");
+      this.hudHeatSupply = document.getElementById("hud-heat-supply");
+      this.hudChutes = document.getElementById("hud-chutes");
+      this.hudDoors = document.getElementById("hud-doors");
+      this.hudNodeTemp = document.getElementById("hud-node-temp");
+      this.hudWarning = document.getElementById("hud-warning");
       this.btnMenu = document.getElementById("btn-menu");
       this.btnPause = document.getElementById("btn-pause");
       this.btnReset = document.getElementById("btn-reset");
@@ -430,7 +435,44 @@
     updateHUD() {
       this.levelDisplay.textContent = `${this.levelIndex + 1} / ${LEVELS.length}`;
       this.movesDisplay.textContent = String(this.moves);
-      this.coloniesDisplay.textContent = `${this.poweredColonies} / ${this.totalColonies}`;
+      const pct = this.totalColonies > 0 ? Math.round((this.poweredColonies / this.totalColonies) * 100) : 0;
+      this.coloniesDisplay.textContent = `${this.poweredColonies} / ${this.totalColonies} (${pct}%)`;
+
+      let poweredNodes = 0;
+      let totalNodes = 0;
+      let chuteA = 0;
+      let chuteB = 0;
+
+      for (let r = 0; r < this.rows; r += 1) {
+        for (let c = 0; c < this.cols; c += 1) {
+          const t = this.grid[r][c];
+          if (t.type !== "X") {
+            totalNodes += 1;
+            if (t.powered) poweredNodes += 1;
+          }
+          if (t.type === "T" && t.powered) chuteA += 1;
+          if (t.type === "P" && t.powered) chuteB += 1;
+        }
+      }
+
+      const heatSupply = Math.max(0, 1490 - Math.max(0, poweredNodes - 1) * 15);
+      this.hudHeatSupply.textContent = `${heatSupply}°C`;
+      this.hudChutes.textContent = `${chuteA} / ${chuteB}`;
+      this.hudDoors.textContent = `${poweredNodes} / ${totalNodes}`;
+
+      const cursorTile = this.grid[this.cursor.row]?.[this.cursor.col];
+      let nodeTemp = 24;
+      if (cursorTile) {
+        if (cursorTile.type === "S") nodeTemp = 1490;
+        else if (cursorTile.powered) nodeTemp = Math.round(1180 + 260 * Math.abs(Math.sin(this.time * 2 + this.cursor.row)));
+        else if (cursorTile.type === "X") nodeTemp = -18;
+      }
+      this.hudNodeTemp.textContent = `${nodeTemp}°C`;
+
+      const overheating = poweredNodes >= Math.ceil(totalNodes * 0.75) && !this.levelCleared;
+      this.hudWarning.textContent = overheating ? "OVERHEAT" : "NOMINAL";
+      this.hudWarning.classList.toggle("status-warn", overheating);
+      this.hudWarning.classList.toggle("status-ok", !overheating);
     }
 
     spawnEmbers(row, col, count) {
@@ -464,6 +506,7 @@
         this.cursor.x += (targetX - this.cursor.x) * ease;
         this.cursor.y += (targetY - this.cursor.y) * ease;
       }
+      this.updateHUD();
 
       for (let r = 0; r < this.rows; r += 1) {
         for (let c = 0; c < this.cols; c += 1) {

@@ -96,6 +96,16 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.stat .value.status-ok {
+  color: var(--accent-bio);
+}
+
+.stat .value.status-warn {
+  color: #ff5e4d;
+  text-shadow: 0 0 10px rgba(255, 94, 77, 0.65);
+  animation: tungstenPulse 1.2s ease-in-out infinite;
+}
+
 .actions {
   display: flex;
   gap: 8px;
