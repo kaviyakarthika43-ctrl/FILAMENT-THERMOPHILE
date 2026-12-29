@@ -250,11 +250,13 @@
     rotateTileAt(row, col) {
       if (this.paused || this.levelCleared) return;
       const tile = this.grid[row]?.[col];
-      if (!tile || tile.type === "S" || tile.type === "X") return;
+      if (!tile || tile.type === "S" || tile.type === "X" || tile.type === "E") return;
 
       tile.rot = (tile.rot + 1) % 4;
+      // Harvest residual heat gradient from cooling embers on interaction
+      tile.heat = Math.min(1490, tile.heat + 180);
       this.moves += 1;
-      this.spawnEmbers(row, col, 6);
+      this.spawnEmbers(row, col, 8);
       this.evaluateThermalFlow();
       this.updateHUD();
     }
@@ -324,6 +326,7 @@
             rot,
             visualAngle: (rot * Math.PI) / 2,
             powered: false,
+            heat: type === "S" ? 1490 : type === "X" ? -18 : 24,
           };
         })
       );
@@ -517,6 +520,16 @@
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
           tile.visualAngle += diff * Math.min(1, dt * 16);
+
+          if (tile.type === "S") {
+            tile.heat = 1490;
+          } else if (tile.type === "X") {
+            tile.heat = -18;
+          } else if (tile.type !== "E") {
+            const targetHeat = tile.powered ? 1320 : 24;
+            const rate = tile.powered ? 3.2 : 0.85;
+            tile.heat += (targetHeat - tile.heat) * Math.min(1, dt * rate);
+          }
         }
       }
 
@@ -653,6 +666,13 @@
           ctx.fillText(tile.type === "T" ? "CHUTE A" : "CHUTE B", cx, ty + size - 8);
         }
       }
+
+      // Show each node's current heat level clearly
+      const heatVal = Math.round(tile.heat);
+      ctx.fillStyle = heatVal >= 900 ? "#ffd28a" : heatVal >= 150 ? "#ff9b54" : "#8ea0bd";
+      ctx.font = `700 ${Math.max(9, Math.floor(size * 0.13))}px sans-serif`;
+      ctx.textAlign = "left";
+      ctx.fillText(`${heatVal}°C`, tx + 7, ty + 15);
     }
 
     strokePorts(ctx, mask, arm) {
