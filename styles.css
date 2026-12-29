@@ -245,3 +245,177 @@ kbd {
   font-family: inherit;
   font-size: 0.75rem;
 }
+
+/* Vacuum-Tube Laboratory Menu & Tungsten-Glow Animations */
+@keyframes tungstenPulse {
+  0%, 100% {
+    opacity: 0.78;
+    box-shadow: 0 0 10px rgba(255, 138, 43, 0.45), 0 0 22px rgba(255, 90, 20, 0.2);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 16px rgba(255, 178, 86, 0.75), 0 0 34px rgba(255, 107, 43, 0.38);
+  }
+}
+
+@keyframes filamentFlicker {
+  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+    opacity: 0.95;
+  }
+  20%, 24%, 55% {
+    opacity: 0.65;
+  }
+}
+
+.menu-overlay {
+  background: radial-gradient(circle at 50% 35%, rgba(36, 24, 16, 0.86), rgba(7, 10, 15, 0.94));
+}
+
+.menu-card {
+  width: min(400px, 92%);
+  padding: 28px 26px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #171d29 0%, #10151f 100%);
+  border: 1px solid #354156;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 200, 140, 0.08);
+  text-align: center;
+}
+
+.menu-card.wide-card {
+  width: min(480px, 92%);
+}
+
+.tube-rack {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.vacuum-tube {
+  width: 24px;
+  height: 44px;
+  border-radius: 12px 12px 5px 5px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(20, 26, 38, 0.9));
+  border: 1px solid rgba(180, 205, 235, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-shadow: inset 0 2px 6px rgba(255, 255, 255, 0.08);
+}
+
+.vacuum-tube .filament {
+  width: 6px;
+  height: 20px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe3a8, #ff7a29);
+  animation: tungstenPulse 2.8s ease-in-out infinite, filamentFlicker 6s linear infinite;
+}
+
+.vacuum-tube:nth-child(2) .filament {
+  animation-delay: 0.4s, 1.2s;
+}
+
+.vacuum-tube:nth-child(3) .filament {
+  animation-delay: 0.9s, 2.5s;
+}
+
+.lab-kicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  color: #ffb366;
+  margin-bottom: 6px;
+}
+
+.lab-title {
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-bottom: 10px;
+  color: #fff3e0;
+  text-shadow: 0 0 18px rgba(255, 130, 50, 0.25);
+}
+
+.lab-desc {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin-bottom: 20px;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  background: #1a2232;
+  border: 1px solid #32415a;
+  color: var(--text-main);
+}
+
+.menu-btn:hover {
+  background: #232e42;
+  border-color: #546b91;
+}
+
+.menu-btn.primary-tube {
+  background: linear-gradient(135deg, #ff7b33, #d94416);
+  border-color: #ff9c5c;
+  color: #fff;
+  animation: tungstenPulse 3.2s ease-in-out infinite;
+}
+
+.menu-btn.danger-tube:hover {
+  border-color: #c95a5a;
+  color: #ffd6d6;
+}
+
+.tutorial-list {
+  text-align: left;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0 22px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.tutorial-list strong {
+  color: #ffd39b;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0 22px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #141a26;
+  border: 1px solid #29364c;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.setting-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #ff7b33;
+  cursor: pointer;
+}

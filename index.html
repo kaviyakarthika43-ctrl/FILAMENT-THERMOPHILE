@@ -28,6 +28,7 @@
         </div>
       </div>
       <div class="actions">
+        <button id="btn-menu" type="button" title="Main Menu (Esc)">Menu</button>
         <button id="btn-reset" type="button" title="Reset Sector (R)">Reset</button>
         <button id="btn-next" type="button" class="primary" disabled title="Next Sector (N)">Next Sector</button>
       </div>
@@ -35,6 +36,72 @@
 
     <main class="canvas-stage" id="canvas-stage">
       <canvas id="game-canvas" aria-label="G1490 Filament Thermophile Game Board"></canvas>
+
+      <!-- Vacuum-Tube Laboratory Main Menu -->
+      <section id="main-menu" class="overlay menu-overlay hidden" aria-label="Main Menu">
+        <div class="menu-card">
+          <div class="tube-rack" aria-hidden="true">
+            <div class="vacuum-tube"><span class="filament"></span></div>
+            <div class="vacuum-tube"><span class="filament"></span></div>
+            <div class="vacuum-tube"><span class="filament"></span></div>
+          </div>
+          <p class="lab-kicker">THERMAL BIO-CONTAINMENT LAB · UNIT G1490</p>
+          <h2 class="lab-title">Filament Thermophile</h2>
+          <p class="lab-desc">Route 1490°C tungsten-core energy through glass conduits to awaken dormant thermophile colonies.</p>
+          <nav class="menu-buttons" aria-label="Primary Navigation">
+            <button id="menu-play" type="button" class="menu-btn primary-tube">Play</button>
+            <button id="menu-tutorial" type="button" class="menu-btn">Tutorial</button>
+            <button id="menu-settings" type="button" class="menu-btn">Settings</button>
+            <button id="menu-exit" type="button" class="menu-btn danger-tube">Exit</button>
+          </nav>
+        </div>
+      </section>
+
+      <!-- Tutorial Screen -->
+      <section id="tutorial-screen" class="overlay menu-overlay hidden" aria-label="Tutorial">
+        <div class="menu-card wide-card">
+          <p class="lab-kicker">LAB MANUAL · 01</p>
+          <h2 class="lab-title">How to Operate</h2>
+          <ul class="tutorial-list">
+            <li><strong>1490°C Core:</strong> The glowing tungsten source emits continuous thermal energy.</li>
+            <li><strong>Filament Conduits:</strong> Click or tap any glass conduit tile to rotate it 90°.</li>
+            <li><strong>Thermophile Colonies:</strong> Connect heat to every colony node to stabilize the sector.</li>
+            <li><strong>Cryo Blocks:</strong> Insulated blue blocks cannot be rotated or crossed.</li>
+            <li><strong>Shortcuts:</strong> <kbd>R</kbd> Reset Sector · <kbd>N</kbd> Next Sector · <kbd>Esc</kbd> Main Menu</li>
+          </ul>
+          <button id="tutorial-back" type="button" class="menu-btn primary-tube">Back to Menu</button>
+        </div>
+      </section>
+
+      <!-- Settings Screen -->
+      <section id="settings-screen" class="overlay menu-overlay hidden" aria-label="Settings">
+        <div class="menu-card">
+          <p class="lab-kicker">LAB CALIBRATION</p>
+          <h2 class="lab-title">Settings</h2>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Tungsten Glow Pulse</span>
+              <input id="setting-glow" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>Ember Particles</span>
+              <input id="setting-embers" type="checkbox" checked />
+            </label>
+          </div>
+          <button id="settings-back" type="button" class="menu-btn primary-tube">Save &amp; Return</button>
+        </div>
+      </section>
+
+      <!-- Exit / Standby Screen -->
+      <section id="exit-screen" class="overlay menu-overlay hidden" aria-label="Lab Standby">
+        <div class="menu-card">
+          <p class="lab-kicker">CHAMBER POWERED DOWN</p>
+          <h2 class="lab-title">Standby Mode</h2>
+          <p class="lab-desc">Vacuum-tube filaments are cooling. You may close this tab or re-ignite the laboratory.</p>
+          <button id="exit-reignite" type="button" class="menu-btn primary-tube">Re-ignite Lab</button>
+        </div>
+      </section>
+
       <div id="loading-overlay" class="overlay">
         <div class="panel">
           <p class="panel-title">INITIALIZING THERMAL GRID...</p>
