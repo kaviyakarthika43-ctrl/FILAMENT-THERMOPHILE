@@ -102,6 +102,7 @@
       this.levelDisplay = document.getElementById("level-display");
       this.movesDisplay = document.getElementById("moves-display");
       this.coloniesDisplay = document.getElementById("colonies-display");
+      this.btnMenu = document.getElementById("btn-menu");
       this.btnReset = document.getElementById("btn-reset");
       this.btnNext = document.getElementById("btn-next");
       this.loadingOverlay = document.getElementById("loading-overlay");
@@ -110,6 +111,22 @@
       this.winTitle = document.getElementById("win-title");
       this.winSubtitle = document.getElementById("win-subtitle");
       this.btnOverlayNext = document.getElementById("btn-overlay-next");
+
+      this.mainMenu = document.getElementById("main-menu");
+      this.tutorialScreen = document.getElementById("tutorial-screen");
+      this.settingsScreen = document.getElementById("settings-screen");
+      this.exitScreen = document.getElementById("exit-screen");
+      this.menuPlay = document.getElementById("menu-play");
+      this.menuTutorial = document.getElementById("menu-tutorial");
+      this.menuSettings = document.getElementById("menu-settings");
+      this.menuExit = document.getElementById("menu-exit");
+      this.tutorialBack = document.getElementById("tutorial-back");
+      this.settingsBack = document.getElementById("settings-back");
+      this.exitReignite = document.getElementById("exit-reignite");
+      this.settingGlow = document.getElementById("setting-glow");
+      this.settingEmbers = document.getElementById("setting-embers");
+
+      this.settings = { glow: true, embers: true };
 
       this.levelIndex = 0;
       this.moves = 0;
@@ -135,17 +152,45 @@
       });
       this.canvas.addEventListener("click", (e) => this.onCanvasClick(e));
 
+      this.btnMenu.addEventListener("click", () => this.showScreen("menu"));
       this.btnReset.addEventListener("click", () => this.loadLevel(this.levelIndex));
       this.btnNext.addEventListener("click", () => this.nextLevel());
       this.btnOverlayNext.addEventListener("click", () => this.nextLevel());
 
+      this.menuPlay.addEventListener("click", () => this.showScreen("game"));
+      this.menuTutorial.addEventListener("click", () => this.showScreen("tutorial"));
+      this.menuSettings.addEventListener("click", () => this.showScreen("settings"));
+      this.menuExit.addEventListener("click", () => {
+        window.close();
+        this.showScreen("exit");
+      });
+      this.tutorialBack.addEventListener("click", () => this.showScreen("menu"));
+      this.settingsBack.addEventListener("click", () => this.showScreen("menu"));
+      this.exitReignite.addEventListener("click", () => this.showScreen("menu"));
+
+      this.settingGlow.addEventListener("change", (e) => {
+        this.settings.glow = e.target.checked;
+      });
+      this.settingEmbers.addEventListener("change", (e) => {
+        this.settings.embers = e.target.checked;
+      });
+
       window.addEventListener("keydown", (e) => {
-        if (e.key === "r" || e.key === "R") {
+        if (e.key === "Escape") {
+          this.showScreen("menu");
+        } else if (e.key === "r" || e.key === "R") {
           this.loadLevel(this.levelIndex);
         } else if ((e.key === "n" || e.key === "N") && this.levelCleared) {
           this.nextLevel();
         }
       });
+    }
+
+    showScreen(name) {
+      this.mainMenu.classList.toggle("hidden", name !== "menu");
+      this.tutorialScreen.classList.toggle("hidden", name !== "tutorial");
+      this.settingsScreen.classList.toggle("hidden", name !== "settings");
+      this.exitScreen.classList.toggle("hidden", name !== "exit");
     }
 
     async init() {
@@ -155,6 +200,7 @@
       });
       this.loadingOverlay.classList.add("hidden");
       this.loadLevel(0);
+      this.showScreen("menu");
       this.lastFrame = performance.now();
       requestAnimationFrame((ts) => this.loop(ts));
     }
@@ -320,6 +366,7 @@
     }
 
     spawnEmbers(row, col, count) {
+      if (!this.settings.embers) return;
       const { x, y, cell } = this.boardRect;
       const cx = x + col * cell + cell / 2;
       const cy = y + row * cell + cell / 2;
@@ -429,7 +476,7 @@
       ctx.lineWidth = Math.max(6, size * 0.14);
       this.strokePorts(ctx, baseMask, arm);
 
-      if (tile.powered) {
+      if (tile.powered && this.settings.glow) {
         const pulse = 0.55 + 0.35 * Math.sin(this.time * 5 + row + col);
         ctx.strokeStyle = `rgba(255, 220, 140, ${pulse.toFixed(2)})`;
         ctx.lineWidth = Math.max(2.5, size * 0.055);
