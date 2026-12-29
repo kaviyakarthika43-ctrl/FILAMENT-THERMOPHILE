@@ -633,11 +633,32 @@
       ctx.lineWidth = Math.max(6, size * 0.14);
       this.strokePorts(ctx, baseMask, arm);
 
-      if (tile.powered && this.settings.glow) {
+      if (tile.powered) {
         const pulse = 0.55 + 0.35 * Math.sin(this.time * 5 + row + col);
         ctx.strokeStyle = `rgba(255, 220, 140, ${pulse.toFixed(2)})`;
         ctx.lineWidth = Math.max(2.5, size * 0.055);
         this.strokePorts(ctx, baseMask, arm);
+
+        // Animated heat-transfer pulse dot along active routes
+        const travel = (this.time * 1.4 + (row + col) * 0.25) % 1;
+        const dist = travel * arm;
+        ctx.fillStyle = "#fff5d6";
+        for (const dir of [DIR.N, DIR.E, DIR.S, DIR.W]) {
+          if (!(baseMask & dir)) continue;
+          const dx = dir === DIR.E ? dist : dir === DIR.W ? -dist : 0;
+          const dy = dir === DIR.S ? dist : dir === DIR.N ? -dist : 0;
+          ctx.beginPath();
+          ctx.arc(dx, dy, Math.max(2, size * 0.045), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // Subtle dashed indicator for inactive routes
+        ctx.save();
+        ctx.setLineDash([4, 5]);
+        ctx.strokeStyle = "rgba(120, 148, 185, 0.45)";
+        ctx.lineWidth = Math.max(2, size * 0.04);
+        this.strokePorts(ctx, baseMask, arm * 0.88);
+        ctx.restore();
       }
 
       ctx.restore();
