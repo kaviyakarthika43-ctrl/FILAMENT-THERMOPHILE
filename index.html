@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1490 : Filament Thermophile</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="badge">G1490</span>
+        <h1>Filament Thermophile</h1>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="label">SECTOR</span>
+          <span id="level-display" class="value">1 / 5</span>
+        </div>
+        <div class="stat">
+          <span class="label">MOVES</span>
+          <span id="moves-display" class="value">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">COLONIES</span>
+          <span id="colonies-display" class="value">0 / 0</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="btn-reset" type="button" title="Reset Sector (R)">Reset</button>
+        <button id="btn-next" type="button" class="primary" disabled title="Next Sector (N)">Next Sector</button>
+      </div>
+    </header>
+
+    <main class="canvas-stage" id="canvas-stage">
+      <canvas id="game-canvas" aria-label="G1490 Filament Thermophile Game Board"></canvas>
+      <div id="loading-overlay" class="overlay">
+        <div class="panel">
+          <p class="panel-title">INITIALIZING THERMAL GRID...</p>
+          <div class="progress-track">
+            <div id="loading-bar" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+      <div id="win-overlay" class="overlay hidden">
+        <div class="panel">
+          <p class="panel-kicker">THERMAL EQUILIBRIUM REACHED</p>
+          <h2 id="win-title">Sector Stabilized</h2>
+          <p id="win-subtitle" class="panel-sub">All thermophile colonies are thriving at 1490°C.</p>
+          <button id="btn-overlay-next" type="button" class="primary">Continue</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="help-bar">
+      <span>Click or tap any filament tile to rotate it 90°.</span>
+      <span>Route heat from the <strong>1490°C Core</strong> to all <strong>Thermophile Colonies</strong>.</span>
+      <span>Shortcuts: <kbd>R</kbd> Reset · <kbd>N</kbd> Next</span>
+    </footer>
+  </div>
+
+  <script src="js/assets.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

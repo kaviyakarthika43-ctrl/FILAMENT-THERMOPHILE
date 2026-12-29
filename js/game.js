@@ -1,0 +1,497 @@
+(() => {
+  "use strict";
+
+  // Direction bitmasks: N=1, E=2, S=4, W=8
+  const DIR = { N: 1, E: 2, S: 4, W: 8 };
+  const OPPOSITE = {
+    [DIR.N]: DIR.S,
+    [DIR.E]: DIR.W,
+    [DIR.S]: DIR.N,
+    [DIR.W]: DIR.E,
+  };
+  const STEP = {
+    [DIR.N]: { dr: -1, dc: 0 },
+    [DIR.E]: { dr: 0, dc: 1 },
+    [DIR.S]: { dr: 1, dc: 0 },
+    [DIR.W]: { dr: 0, dc: -1 },
+  };
+
+  // Tile types:
+  // 'S' = Heat Source (fixed), 'C' = Colony (rotatable), 'X' = Cryo Block (fixed)
+  // 'I' = Straight, 'L' = Elbow, 'T' = Tee, 'P' = Cross
+  const BASE_PORTS = {
+    S: DIR.N | DIR.E | DIR.S | DIR.W,
+    C: DIR.N,
+    X: 0,
+    I: DIR.N | DIR.S,
+    L: DIR.N | DIR.E,
+    T: DIR.N | DIR.E | DIR.W,
+    P: DIR.N | DIR.E | DIR.S | DIR.W,
+  };
+
+  const LEVELS = [
+    {
+      name: "Sector 01 — Ignition",
+      grid: [
+        ["S0", "I1", "L2", "X0"],
+        ["X0", "X0", "I0", "X0"],
+        ["X0", "C1", "L3", "X0"],
+        ["X0", "X0", "X0", "X0"],
+      ],
+    },
+    {
+      name: "Sector 02 — Bifurcation",
+      grid: [
+        ["X0", "C2", "X0", "X0"],
+        ["S0", "T2", "I1", "C3"],
+        ["X0", "L0", "I1", "X0"],
+        ["X0", "X0", "C3", "X0"],
+      ],
+    },
+    {
+      name: "Sector 03 — Thermal Bridge",
+      grid: [
+        ["C2", "L2", "X0", "C2", "X0"],
+        ["X0", "T1", "I1", "T3", "C3"],
+        ["S0", "P0", "L3", "I0", "X0"],
+        ["X0", "I0", "X0", "L0", "C3"],
+        ["X0", "C0", "X0", "X0", "X0"],
+      ],
+    },
+    {
+      name: "Sector 04 — Cryo Maze",
+      grid: [
+        ["S0", "I1", "T2", "L2", "X0"],
+        ["X0", "X0", "I0", "I0", "C2"],
+        ["C1", "L1", "P0", "T0", "L3"],
+        ["X0", "I0", "L0", "X0", "X0"],
+        ["X0", "C0", "X0", "C0", "X0"],
+      ],
+    },
+    {
+      name: "Sector 05 — Core Convergence",
+      grid: [
+        ["C2", "X0", "C2", "X0", "C2"],
+        ["L1", "I1", "T2", "I1", "L2"],
+        ["X0", "S0", "P0", "T3", "I0"],
+        ["C1", "L0", "T0", "L3", "I0"],
+        ["X0", "X0", "C0", "X0", "C0"],
+      ],
+    },
+  ];
+
+  function rotateMask(mask, rot) {
+    let m = mask;
+    for (let i = 0; i < (rot % 4); i += 1) {
+      let next = 0;
+      if (m & DIR.N) next |= DIR.E;
+      if (m & DIR.E) next |= DIR.S;
+      if (m & DIR.S) next |= DIR.W;
+      if (m & DIR.W) next |= DIR.N;
+      m = next;
+    }
+    return m;
+  }
+
+  class FilamentGame {
+    constructor() {
+      this.canvas = document.getElementById("game-canvas");
+      this.ctx = this.canvas.getContext("2d");
+      this.stage = document.getElementById("canvas-stage");
+
+      this.levelDisplay = document.getElementById("level-display");
+      this.movesDisplay = document.getElementById("moves-display");
+      this.coloniesDisplay = document.getElementById("colonies-display");
+      this.btnReset = document.getElementById("btn-reset");
+      this.btnNext = document.getElementById("btn-next");
+      this.loadingOverlay = document.getElementById("loading-overlay");
+      this.loadingBar = document.getElementById("loading-bar");
+      this.winOverlay = document.getElementById("win-overlay");
+      this.winTitle = document.getElementById("win-title");
+      this.winSubtitle = document.getElementById("win-subtitle");
+      this.btnOverlayNext = document.getElementById("btn-overlay-next");
+
+      this.levelIndex = 0;
+      this.moves = 0;
+      this.grid = [];
+      this.rows = 0;
+      this.cols = 0;
+      this.boardRect = { x: 0, y: 0, size: 0, cell: 0 };
+      this.hoverCell = null;
+      this.levelCleared = false;
+      this.time = 0;
+      this.lastFrame = 0;
+      this.particles = [];
+      this.assets = {};
+
+      this.bindEvents();
+    }
+
+    bindEvents() {
+      window.addEventListener("resize", () => this.resizeCanvas());
+      this.canvas.addEventListener("mousemove", (e) => this.onPointerMove(e));
+      this.canvas.addEventListener("mouseleave", () => {
+        this.hoverCell = null;
+      });
+      this.canvas.addEventListener("click", (e) => this.onCanvasClick(e));
+
+      this.btnReset.addEventListener("click", () => this.loadLevel(this.levelIndex));
+      this.btnNext.addEventListener("click", () => this.nextLevel());
+      this.btnOverlayNext.addEventListener("click", () => this.nextLevel());
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "r" || e.key === "R") {
+          this.loadLevel(this.levelIndex);
+        } else if ((e.key === "n" || e.key === "N") && this.levelCleared) {
+          this.nextLevel();
+        }
+      });
+    }
+
+    async init() {
+      this.resizeCanvas();
+      this.assets = await window.G1490Assets.loadAll((progress) => {
+        this.loadingBar.style.width = `${Math.round(progress * 100)}%`;
+      });
+      this.loadingOverlay.classList.add("hidden");
+      this.loadLevel(0);
+      this.lastFrame = performance.now();
+      requestAnimationFrame((ts) => this.loop(ts));
+    }
+
+    resizeCanvas() {
+      const rect = this.stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.computeBoardLayout(rect.width, rect.height);
+    }
+
+    computeBoardLayout(width, height) {
+      if (!this.rows || !this.cols) return;
+      const padding = 28;
+      const availW = Math.max(120, width - padding * 2);
+      const availH = Math.max(120, height - padding * 2);
+      const cell = Math.floor(Math.min(availW / this.cols, availH / this.rows));
+      const boardW = cell * this.cols;
+      const boardH = cell * this.rows;
+      this.boardRect = {
+        x: Math.floor((width - boardW) / 2),
+        y: Math.floor((height - boardH) / 2),
+        w: boardW,
+        h: boardH,
+        cell,
+      };
+    }
+
+    loadLevel(index) {
+      this.levelIndex = index % LEVELS.length;
+      const spec = LEVELS[this.levelIndex];
+      this.rows = spec.grid.length;
+      this.cols = spec.grid[0].length;
+      this.moves = 0;
+      this.levelCleared = false;
+      this.winOverlay.classList.add("hidden");
+      this.btnNext.disabled = true;
+
+      this.grid = spec.grid.map((row) =>
+        row.map((token) => {
+          const type = token[0];
+          const rot = parseInt(token[1] || "0", 10);
+          return {
+            type,
+            rot,
+            visualAngle: (rot * Math.PI) / 2,
+            powered: false,
+          };
+        })
+      );
+
+      const rect = this.stage.getBoundingClientRect();
+      this.computeBoardLayout(rect.width, rect.height);
+      this.evaluateThermalFlow();
+      this.updateHUD();
+    }
+
+    nextLevel() {
+      const next = (this.levelIndex + 1) % LEVELS.length;
+      this.loadLevel(next);
+    }
+
+    getCellFromPointer(e) {
+      const rect = this.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const { x: bx, y: by, cell } = this.boardRect;
+      const col = Math.floor((x - bx) / cell);
+      const row = Math.floor((y - by) / cell);
+      if (row >= 0 && row < this.rows && col >= 0 && col < this.cols) {
+        return { row, col };
+      }
+      return null;
+    }
+
+    onPointerMove(e) {
+      this.hoverCell = this.getCellFromPointer(e);
+    }
+
+    onCanvasClick(e) {
+      if (this.levelCleared) return;
+      const hit = this.getCellFromPointer(e);
+      if (!hit) return;
+
+      const tile = this.grid[hit.row][hit.col];
+      if (tile.type === "S" || tile.type === "X") return;
+
+      tile.rot = (tile.rot + 1) % 4;
+      this.moves += 1;
+      this.spawnEmbers(hit.row, hit.col, 6);
+      this.evaluateThermalFlow();
+      this.updateHUD();
+    }
+
+    evaluateThermalFlow() {
+      const queue = [];
+      for (let r = 0; r < this.rows; r += 1) {
+        for (let c = 0; c < this.cols; c += 1) {
+          const tile = this.grid[r][c];
+          tile.powered = false;
+          if (tile.type === "S") {
+            tile.powered = true;
+            queue.push({ r, c });
+          }
+        }
+      }
+
+      while (queue.length > 0) {
+        const { r, c } = queue.shift();
+        const current = this.grid[r][c];
+        const ports = rotateMask(BASE_PORTS[current.type], current.rot);
+
+        for (const dir of [DIR.N, DIR.E, DIR.S, DIR.W]) {
+          if (!(ports & dir)) continue;
+          const nr = r + STEP[dir].dr;
+          const nc = c + STEP[dir].dc;
+          if (nr < 0 || nr >= this.rows || nc < 0 || nc >= this.cols) continue;
+
+          const neighbor = this.grid[nr][nc];
+          if (neighbor.powered || neighbor.type === "X") continue;
+
+          const neighborPorts = rotateMask(BASE_PORTS[neighbor.type], neighbor.rot);
+          if (neighborPorts & OPPOSITE[dir]) {
+            neighbor.powered = true;
+            queue.push({ r: nr, c: nc });
+          }
+        }
+      }
+
+      let totalColonies = 0;
+      let poweredColonies = 0;
+      for (let r = 0; r < this.rows; r += 1) {
+        for (let c = 0; c < this.cols; c += 1) {
+          if (this.grid[r][c].type === "C") {
+            totalColonies += 1;
+            if (this.grid[r][c].powered) poweredColonies += 1;
+          }
+        }
+      }
+
+      this.totalColonies = totalColonies;
+      this.poweredColonies = poweredColonies;
+
+      if (totalColonies > 0 && poweredColonies === totalColonies && !this.levelCleared) {
+        this.levelCleared = true;
+        this.btnNext.disabled = false;
+        const isLast = this.levelIndex === LEVELS.length - 1;
+        this.winTitle.textContent = isLast ? "All Sectors Stabilized!" : "Sector Stabilized";
+        this.winSubtitle.textContent = isLast
+          ? `Completed in ${this.moves} moves. Restarting from Sector 1 on continue.`
+          : `All ${totalColonies} thermophile colonies thriving at 1490°C in ${this.moves} moves.`;
+        this.btnOverlayNext.textContent = isLast ? "Play Again" : "Next Sector";
+        this.winOverlay.classList.remove("hidden");
+      }
+    }
+
+    updateHUD() {
+      this.levelDisplay.textContent = `${this.levelIndex + 1} / ${LEVELS.length}`;
+      this.movesDisplay.textContent = String(this.moves);
+      this.coloniesDisplay.textContent = `${this.poweredColonies} / ${this.totalColonies}`;
+    }
+
+    spawnEmbers(row, col, count) {
+      const { x, y, cell } = this.boardRect;
+      const cx = x + col * cell + cell / 2;
+      const cy = y + row * cell + cell / 2;
+      for (let i = 0; i < count; i += 1) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 24 + Math.random() * 48;
+        this.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0.45 + Math.random() * 0.25,
+          maxLife: 0.7,
+        });
+      }
+    }
+
+    update(dt) {
+      this.time += dt;
+
+      for (let r = 0; r < this.rows; r += 1) {
+        for (let c = 0; c < this.cols; c += 1) {
+          const tile = this.grid[r][c];
+          const target = (tile.rot * Math.PI) / 2;
+          let diff = target - tile.visualAngle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          tile.visualAngle += diff * Math.min(1, dt * 16);
+        }
+      }
+
+      for (let i = this.particles.length - 1; i >= 0; i -= 1) {
+        const p = this.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) {
+          this.particles.splice(i, 1);
+        }
+      }
+    }
+
+    draw() {
+      const rect = this.stage.getBoundingClientRect();
+      const ctx = this.ctx;
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const { x, y, w, h, cell } = this.boardRect;
+      if (!cell) return;
+
+      // Subtle board backdrop
+      ctx.fillStyle = "rgba(18, 24, 35, 0.9)";
+      ctx.strokeStyle = "#2b3a54";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x - 8, y - 8, w + 16, h + 16, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      for (let r = 0; r < this.rows; r += 1) {
+        for (let c = 0; c < this.cols; c += 1) {
+          this.drawTile(r, c, x + c * cell, y + r * cell, cell);
+        }
+      }
+
+      // Draw ember particles
+      for (const p of this.particles) {
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = `rgba(255, 160, 70, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    drawTile(row, col, tx, ty, size) {
+      const ctx = this.ctx;
+      const tile = this.grid[row][col];
+      const isHovered = this.hoverCell && this.hoverCell.row === row && this.hoverCell.col === col;
+
+      // Cell background
+      ctx.fillStyle = isHovered && tile.type !== "X" && tile.type !== "S" ? "#1d2738" : "#141b27";
+      ctx.strokeStyle = "#233046";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(tx + 2, ty + 2, size - 4, size - 4, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      if (tile.type === "X") {
+        ctx.drawImage(this.assets.cryoBlock, tx + 4, ty + 4, size - 8, size - 8);
+        return;
+      }
+
+      const cx = tx + size / 2;
+      const cy = ty + size / 2;
+      const arm = size * 0.48;
+      const baseMask = BASE_PORTS[tile.type];
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(tile.visualAngle);
+
+      // Draw filament arms
+      ctx.lineCap = "round";
+      ctx.strokeStyle = tile.powered ? "#ff7a33" : "#445774";
+      ctx.lineWidth = Math.max(6, size * 0.14);
+      this.strokePorts(ctx, baseMask, arm);
+
+      if (tile.powered) {
+        const pulse = 0.55 + 0.35 * Math.sin(this.time * 5 + row + col);
+        ctx.strokeStyle = `rgba(255, 220, 140, ${pulse.toFixed(2)})`;
+        ctx.lineWidth = Math.max(2.5, size * 0.055);
+        this.strokePorts(ctx, baseMask, arm);
+      }
+
+      ctx.restore();
+
+      // Draw node caps
+      if (tile.type === "S") {
+        const glowSize = size * 0.95;
+        ctx.drawImage(this.assets.coreGlow, cx - glowSize / 2, cy - glowSize / 2, glowSize, glowSize);
+        ctx.fillStyle = "#fff1c7";
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (tile.type === "C") {
+        const sprite = tile.powered ? this.assets.colonyActive : this.assets.colonyDormant;
+        const s = size * 0.72;
+        ctx.drawImage(sprite, cx - s / 2, cy - s / 2, s, s);
+      } else {
+        ctx.fillStyle = tile.powered ? "#ffb347" : "#647a9c";
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    strokePorts(ctx, mask, arm) {
+      ctx.beginPath();
+      if (mask & DIR.N) {
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -arm);
+      }
+      if (mask & DIR.E) {
+        ctx.moveTo(0, 0);
+        ctx.lineTo(arm, 0);
+      }
+      if (mask & DIR.S) {
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, arm);
+      }
+      if (mask & DIR.W) {
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-arm, 0);
+      }
+      ctx.stroke();
+    }
+
+    loop(timestamp) {
+      const dt = Math.min(0.05, (timestamp - this.lastFrame) / 1000);
+      this.lastFrame = timestamp;
+      this.update(dt);
+      this.draw();
+      requestAnimationFrame((ts) => this.loop(ts));
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const game = new FilamentGame();
+    game.init().catch((err) => {
+      console.error("Failed to initialize G1490 : Filament Thermophile:", err);
+    });
+  });
+})();
