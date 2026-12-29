@@ -468,24 +468,37 @@
 
       let poweredNodes = 0;
       let totalNodes = 0;
-      let chuteA = 0;
-      let chuteB = 0;
+      let chuteAPowered = 0;
+      let chuteATotal = 0;
+      let chuteBPowered = 0;
+      let chuteBTotal = 0;
 
       for (let r = 0; r < this.rows; r += 1) {
         for (let c = 0; c < this.cols; c += 1) {
           const t = this.grid[r][c];
-          if (t.type !== "X") {
+          if (t.type !== "X" && t.type !== "E") {
             totalNodes += 1;
             if (t.powered) poweredNodes += 1;
           }
-          if (t.type === "T" && t.powered) chuteA += 1;
-          if (t.type === "P" && t.powered) chuteB += 1;
+          if (t.type === "T") {
+            chuteATotal += 1;
+            if (t.powered) chuteAPowered += 1;
+          }
+          if (t.type === "P") {
+            chuteBTotal += 1;
+            if (t.powered) chuteBPowered += 1;
+          }
         }
       }
 
+      const chuteADemand = chuteATotal * 300;
+      const chuteAThroughput = chuteAPowered * 300;
+      const chuteBDemand = chuteBTotal * 300;
+      const chuteBThroughput = chuteBPowered * 300;
+
       const heatSupply = Math.max(0, 1490 - Math.max(0, poweredNodes - 1) * 15);
       this.hudHeatSupply.textContent = `${heatSupply}°C`;
-      this.hudChutes.textContent = `${chuteA} / ${chuteB}`;
+      this.hudChutes.textContent = `A:${chuteAThroughput}/${chuteADemand} · B:${chuteBThroughput}/${chuteBDemand}`;
       this.hudDoors.textContent = `${poweredNodes} / ${totalNodes}`;
 
       const cursorTile = this.grid[this.cursor.row]?.[this.cursor.col];
@@ -498,9 +511,21 @@
       this.hudNodeTemp.textContent = `${nodeTemp}°C`;
 
       const overheating = poweredNodes >= Math.ceil(totalNodes * 0.75) && !this.levelCleared;
-      this.hudWarning.textContent = overheating ? "OVERHEAT" : "NOMINAL";
-      this.hudWarning.classList.toggle("status-warn", overheating);
-      this.hudWarning.classList.toggle("status-ok", !overheating);
+      const unbalanced =
+        chuteATotal > 0 &&
+        chuteBTotal > 0 &&
+        Math.abs(chuteAThroughput - chuteBThroughput) >= 300 &&
+        !this.levelCleared;
+
+      if (overheating) {
+        this.hudWarning.textContent = "OVERHEAT";
+      } else if (unbalanced) {
+        this.hudWarning.textContent = "UNBALANCED";
+      } else {
+        this.hudWarning.textContent = "NOMINAL";
+      }
+      this.hudWarning.classList.toggle("status-warn", overheating || unbalanced);
+      this.hudWarning.classList.toggle("status-ok", !overheating && !unbalanced);
     }
 
     spawnEmbers(row, col, count) {
