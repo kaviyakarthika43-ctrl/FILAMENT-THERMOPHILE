@@ -29,7 +29,8 @@
       </div>
       <div class="actions">
         <button id="btn-menu" type="button" title="Main Menu (Esc)">Menu</button>
-        <button id="btn-reset" type="button" title="Reset Sector (R)">Reset</button>
+        <button id="btn-pause" type="button" title="Pause / Resume (P)">Pause</button>
+        <button id="btn-reset" type="button" title="Reset Sector (R)">Restart</button>
         <button id="btn-next" type="button" class="primary" disabled title="Next Sector (N)">Next Sector</button>
       </div>
     </header>
@@ -99,6 +100,20 @@
           <h2 class="lab-title">Standby Mode</h2>
           <p class="lab-desc">Vacuum-tube filaments are cooling. You may close this tab or re-ignite the laboratory.</p>
           <button id="exit-reignite" type="button" class="menu-btn primary-tube">Re-ignite Lab</button>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pause-overlay" class="overlay menu-overlay hidden" aria-label="Game Paused">
+        <div class="menu-card">
+          <p class="lab-kicker">CHAMBER SUSPENDED</p>
+          <h2 class="lab-title">Simulation Paused</h2>
+          <p class="lab-desc">Thermal flow and operator controls are locked.</p>
+          <div class="menu-buttons">
+            <button id="pause-resume" type="button" class="menu-btn primary-tube">Resume</button>
+            <button id="pause-restart" type="button" class="menu-btn">Restart Sector</button>
+            <button id="pause-menu" type="button" class="menu-btn">Main Menu</button>
+          </div>
         </div>
       </section>
 
