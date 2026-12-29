@@ -149,6 +149,7 @@
       this.boardRect = { x: 0, y: 0, size: 0, cell: 0 };
       this.hoverCell = null;
       this.cursor = { row: 0, col: 0, x: 0, y: 0 };
+      this.heldNode = null;
       this.paused = false;
       this.levelCleared = false;
       this.time = 0;
@@ -228,7 +229,13 @@
           this.moveCursor(0, 1);
         } else if (e.key === " " || e.key === "Enter") {
           e.preventDefault();
-          this.rotateTileAt(this.cursor.row, this.cursor.col);
+          if (this.heldNode) {
+            this.placeHeldNode(this.cursor.row, this.cursor.col);
+          } else {
+            this.rotateTileAt(this.cursor.row, this.cursor.col);
+          }
+        } else if (e.key === "m" || e.key === "M") {
+          this.togglePickupAt(this.cursor.row, this.cursor.col);
         }
       });
     }
@@ -247,6 +254,57 @@
       if (!this.rows || !this.cols) return;
       this.cursor.row = Math.max(0, Math.min(this.rows - 1, this.cursor.row + dr));
       this.cursor.col = Math.max(0, Math.min(this.cols - 1, this.cursor.col + dc));
+    }
+
+    togglePickupAt(row, col) {
+      if (this.paused || this.levelCleared) return;
+      if (this.heldNode) {
+        if (this.heldNode.row === row && this.heldNode.col === col) {
+          this.heldNode = null;
+          return;
+        }
+        this.placeHeldNode(row, col);
+        return;
+      }
+      const tile = this.grid[row]?.[col];
+      if (tile && tile.type === "C") {
+        this.heldNode = { row, col };
+      }
+    }
+
+    placeHeldNode(targetRow, targetCol) {
+      if (!this.heldNode) return;
+      const src = this.heldNode;
+      if (src.row === targetRow && src.col === targetCol) {
+        this.heldNode = null;
+        return;
+      }
+      const targetTile = this.grid[targetRow]?.[targetCol];
+      // Collision check: only empty floor tiles ('E') are valid placement areas
+      if (!targetTile || targetTile.type !== "E") {
+        this.spawnEmbers(targetRow, targetCol, 4);
+        return;
+      }
+      const movingTile = this.grid[src.row][src.col];
+      this.grid[targetRow][targetCol] = movingTile;
+      this.grid[src.row][src.col] = {
+        type: "E",
+        rot: 0,
+        visualAngle: 0,
+        powered: false,
+        heat: 24,
+        doorPower: 0,
+        doorRequired: 800,
+        doorOpen: false,
+        receivingHeat: false,
+        overheated: false,
+        cooldown: 0,
+      };
+      this.heldNode = null;
+      this.moves += 1;
+      this.spawnEmbers(targetRow, targetCol, 8);
+      this.evaluateThermalFlow();
+      this.updateHUD();
     }
 
     rotateTileAt(row, col) {
@@ -379,7 +437,13 @@
       if (!hit) return;
       this.cursor.row = hit.row;
       this.cursor.col = hit.col;
-      this.rotateTileAt(hit.row, hit.col);
+      if (e.shiftKey) {
+        this.togglePickupAt(hit.row, hit.col);
+      } else if (this.heldNode) {
+        this.placeHeldNode(hit.row, hit.col);
+      } else {
+        this.rotateTileAt(hit.row, hit.col);
+      }
     }
 
     evaluateThermalFlow() {
@@ -727,6 +791,18 @@
         return;
       }
       if (tile.type === "E") {
+        if (this.heldNode) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = "rgba(56, 232, 176, 0.75)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(tx + 6, ty + 6, size - 12, size - 12);
+          ctx.fillStyle = "rgba(56, 232, 176, 0.75)";
+          ctx.font = `600 ${Math.max(8, Math.floor(size * 0.11))}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText("VALID", tx + size / 2, ty + size / 2 + 4);
+          ctx.restore();
+        }
         return;
       }
 
