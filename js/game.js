@@ -327,6 +327,10 @@
             visualAngle: (rot * Math.PI) / 2,
             powered: false,
             heat: type === "S" ? 1490 : type === "X" ? -18 : 24,
+            doorPower: 0,
+            doorRequired: 800,
+            doorOpen: false,
+            receivingHeat: false,
           };
         })
       );
@@ -376,12 +380,16 @@
 
     evaluateThermalFlow() {
       const queue = [];
+      const visited = new Set();
+
       for (let r = 0; r < this.rows; r += 1) {
         for (let c = 0; c < this.cols; c += 1) {
           const tile = this.grid[r][c];
           tile.powered = false;
+          tile.receivingHeat = false;
           if (tile.type === "S") {
             tile.powered = true;
+            visited.add(`${r},${c}`);
             queue.push({ r, c });
           }
         }
@@ -399,11 +407,20 @@
           if (nr < 0 || nr >= this.rows || nc < 0 || nc >= this.cols) continue;
 
           const neighbor = this.grid[nr][nc];
-          if (neighbor.powered || neighbor.type === "X") continue;
+          if (neighbor.type === "E") continue;
+
+          if (neighbor.type === "X") {
+            neighbor.receivingHeat = true;
+            continue;
+          }
+
+          const key = `${nr},${nc}`;
+          if (visited.has(key)) continue;
 
           const neighborPorts = rotateMask(BASE_PORTS[neighbor.type], neighbor.rot);
           if (neighborPorts & OPPOSITE[dir]) {
             neighbor.powered = true;
+            visited.add(key);
             queue.push({ r: nr, c: nc });
           }
         }
@@ -524,7 +541,14 @@
           if (tile.type === "S") {
             tile.heat = 1490;
           } else if (tile.type === "X") {
-            tile.heat = -18;
+            if (tile.receivingHeat && !tile.doorOpen) {
+              tile.doorPower = Math.min(tile.doorRequired, tile.doorPower + dt * 320);
+              if (tile.doorPower >= tile.doorRequired) {
+                tile.doorOpen = true;
+                this.spawnEmbers(r, c, 10);
+              }
+            }
+            tile.heat = tile.doorOpen ? 620 : -18 + Math.round((tile.doorPower / tile.doorRequired) * 200);
           } else if (tile.type !== "E") {
             const targetHeat = tile.powered ? 1320 : 24;
             const rate = tile.powered ? 3.2 : 0.85;
@@ -608,10 +632,21 @@
 
       if (tile.type === "X") {
         ctx.drawImage(this.assets.cryoBlock, tx + 4, ty + 4, size - 8, size - 8);
-        ctx.fillStyle = "rgba(140, 215, 255, 0.75)";
-        ctx.font = `600 ${Math.max(9, Math.floor(size * 0.13))}px sans-serif`;
-        ctx.textAlign = "center";
-        ctx.fillText("AUX DOOR", tx + size / 2, ty + size - 10);
+        if (tile.doorOpen) {
+          ctx.strokeStyle = "#38e8b0";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(tx + 6, ty + 6, size - 12, size - 12);
+          ctx.fillStyle = "#38e8b0";
+          ctx.font = `700 ${Math.max(9, Math.floor(size * 0.13))}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText("DOOR OPEN", tx + size / 2, ty + size - 10);
+        } else {
+          const pct = Math.round((tile.doorPower / tile.doorRequired) * 100);
+          ctx.fillStyle = "rgba(140, 215, 255, 0.85)";
+          ctx.font = `600 ${Math.max(9, Math.floor(size * 0.12))}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText(`AUX ${pct}%`, tx + size / 2, ty + size - 10);
+        }
         return;
       }
       if (tile.type === "E") {
