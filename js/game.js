@@ -23,6 +23,7 @@
     S: DIR.N | DIR.E | DIR.S | DIR.W,
     C: DIR.N,
     X: 0,
+    E: 0,
     I: DIR.N | DIR.S,
     L: DIR.N | DIR.E,
     T: DIR.N | DIR.E | DIR.W,
@@ -31,12 +32,12 @@
 
   const LEVELS = [
     {
-      name: "Sector 01 — Ignition",
+      name: "Sector 01 — Cooling Ember Lab",
       grid: [
-        ["S0", "I1", "L2", "X0"],
-        ["X0", "X0", "I0", "X0"],
-        ["X0", "C1", "L3", "X0"],
-        ["X0", "X0", "X0", "X0"],
+        ["S0", "I1", "T2", "C3"],
+        ["E0", "X0", "T1", "E0"],
+        ["E0", "E0", "L3", "C3"],
+        ["E0", "E0", "E0", "E0"],
       ],
     },
     {
@@ -594,6 +595,13 @@
 
       if (tile.type === "X") {
         ctx.drawImage(this.assets.cryoBlock, tx + 4, ty + 4, size - 8, size - 8);
+        ctx.fillStyle = "rgba(140, 215, 255, 0.75)";
+        ctx.font = `600 ${Math.max(9, Math.floor(size * 0.13))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText("AUX DOOR", tx + size / 2, ty + size - 10);
+        return;
+      }
+      if (tile.type === "E") {
         return;
       }
 
@@ -638,6 +646,12 @@
         ctx.beginPath();
         ctx.arc(cx, cy, size * 0.08, 0, Math.PI * 2);
         ctx.fill();
+        if (tile.type === "T" || tile.type === "P") {
+          ctx.fillStyle = tile.powered ? "#ffe0a3" : "#7e95b8";
+          ctx.font = `600 ${Math.max(9, Math.floor(size * 0.12))}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText(tile.type === "T" ? "CHUTE A" : "CHUTE B", cx, ty + size - 8);
+        }
       }
     }
 
