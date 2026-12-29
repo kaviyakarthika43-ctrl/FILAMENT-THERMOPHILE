@@ -24,6 +24,7 @@
     C: DIR.N,
     X: 0,
     E: 0,
+    A: DIR.N | DIR.E | DIR.S | DIR.W,
     I: DIR.N | DIR.S,
     L: DIR.N | DIR.E,
     T: DIR.N | DIR.E | DIR.W,
@@ -55,7 +56,7 @@
       grid: [
         ["C2", "L2", "X0", "C2", "X0"],
         ["X0", "T1", "I1", "T3", "C3"],
-        ["S0", "P0", "L3", "I0", "X0"],
+        ["S0", "P0", "L3", "A0", "X0"],
         ["X0", "I0", "X0", "L0", "C3"],
         ["X0", "C0", "X0", "X0", "X0"],
       ],
@@ -332,6 +333,8 @@
             doorRequired: 800,
             doorOpen: false,
             receivingHeat: false,
+            overheated: false,
+            cooldown: 0,
           };
         })
       );
@@ -408,7 +411,7 @@
           if (nr < 0 || nr >= this.rows || nc < 0 || nc >= this.cols) continue;
 
           const neighbor = this.grid[nr][nc];
-          if (neighbor.type === "E") continue;
+          if (neighbor.type === "E" || neighbor.overheated) continue;
 
           if (neighbor.type === "X") {
             neighbor.receivingHeat = true;
@@ -521,6 +524,16 @@
         this.hudWarning.textContent = "OVERHEAT";
       } else if (unbalanced) {
         this.hudWarning.textContent = "UNBALANCED";
+      } else if (tile.type === "A") {
+        ctx.strokeStyle = tile.overheated ? "#ff4d4d" : "#ffd28a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = tile.overheated ? "#ff6b6b" : "#ffe6b3";
+        ctx.font = `700 ${Math.max(8, Math.floor(size * 0.11))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(tile.overheated ? `COOL ${tile.cooldown.toFixed(1)}s` : "ANODE", cx, ty + size - 8);
       } else {
         this.hudWarning.textContent = "NOMINAL";
       }
@@ -584,6 +597,25 @@
               }
             }
             tile.heat = tile.doorOpen ? 620 : -18 + Math.round((tile.doorPower / tile.doorRequired) * 200);
+          } else if (tile.type === "A") {
+            if (tile.overheated) {
+              tile.cooldown = Math.max(0, tile.cooldown - dt);
+              tile.heat += (260 - tile.heat) * Math.min(1, dt * 1.4);
+              if (tile.cooldown <= 0) {
+                tile.overheated = false;
+                this.evaluateThermalFlow();
+              }
+            } else {
+              const targetHeat = tile.powered ? 1520 : 24;
+              const rate = tile.powered ? 0.55 : 0.9;
+              tile.heat += (targetHeat - tile.heat) * Math.min(1, dt * rate);
+              if (tile.heat >= 1450) {
+                tile.overheated = true;
+                tile.cooldown = 4.0;
+                this.spawnEmbers(r, c, 12);
+                this.evaluateThermalFlow();
+              }
+            }
           } else if (tile.type !== "E") {
             const targetHeat = tile.powered ? 1320 : 24;
             const rate = tile.powered ? 3.2 : 0.85;
@@ -675,7 +707,17 @@
           ctx.font = `700 ${Math.max(9, Math.floor(size * 0.13))}px sans-serif`;
           ctx.textAlign = "center";
           ctx.fillText("DOOR OPEN", tx + size / 2, ty + size - 10);
-        } else {
+        } else if (tile.type === "A") {
+        ctx.strokeStyle = tile.overheated ? "#ff4d4d" : "#ffd28a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = tile.overheated ? "#ff6b6b" : "#ffe6b3";
+        ctx.font = `700 ${Math.max(8, Math.floor(size * 0.11))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(tile.overheated ? `COOL ${tile.cooldown.toFixed(1)}s` : "ANODE", cx, ty + size - 8);
+      } else {
           const pct = Math.round((tile.doorPower / tile.doorRequired) * 100);
           ctx.fillStyle = "rgba(140, 215, 255, 0.85)";
           ctx.font = `600 ${Math.max(9, Math.floor(size * 0.12))}px sans-serif`;
@@ -721,6 +763,16 @@
           ctx.arc(dx, dy, Math.max(2, size * 0.045), 0, Math.PI * 2);
           ctx.fill();
         }
+      } else if (tile.type === "A") {
+        ctx.strokeStyle = tile.overheated ? "#ff4d4d" : "#ffd28a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = tile.overheated ? "#ff6b6b" : "#ffe6b3";
+        ctx.font = `700 ${Math.max(8, Math.floor(size * 0.11))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(tile.overheated ? `COOL ${tile.cooldown.toFixed(1)}s` : "ANODE", cx, ty + size - 8);
       } else {
         // Subtle dashed indicator for inactive routes
         ctx.save();
@@ -745,6 +797,16 @@
         const sprite = tile.powered ? this.assets.colonyActive : this.assets.colonyDormant;
         const s = size * 0.72;
         ctx.drawImage(sprite, cx - s / 2, cy - s / 2, s, s);
+      } else if (tile.type === "A") {
+        ctx.strokeStyle = tile.overheated ? "#ff4d4d" : "#ffd28a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, size * 0.22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = tile.overheated ? "#ff6b6b" : "#ffe6b3";
+        ctx.font = `700 ${Math.max(8, Math.floor(size * 0.11))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(tile.overheated ? `COOL ${tile.cooldown.toFixed(1)}s` : "ANODE", cx, ty + size - 8);
       } else {
         ctx.fillStyle = tile.powered ? "#ffb347" : "#647a9c";
         ctx.beginPath();
