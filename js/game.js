@@ -158,7 +158,9 @@
       this.btnOverlayNext.addEventListener("click", () => this.nextLevel());
 
       this.menuPlay.addEventListener("click", () => this.showScreen("game"));
-      this.menuTutorial.addEventListener("click", () => this.showScreen("tutorial"));
+      this.menuTutorial.addEventListener("click", () => {
+        window.location.href = "tutorial.html";
+      });
       this.menuSettings.addEventListener("click", () => this.showScreen("settings"));
       this.menuExit.addEventListener("click", () => {
         window.close();
@@ -200,7 +202,8 @@
       });
       this.loadingOverlay.classList.add("hidden");
       this.loadLevel(0);
-      this.showScreen("menu");
+      const params = new URLSearchParams(window.location.search);
+      this.showScreen(params.get("play") === "1" ? "game" : "menu");
       this.lastFrame = performance.now();
       requestAnimationFrame((ts) => this.loop(ts));
     }

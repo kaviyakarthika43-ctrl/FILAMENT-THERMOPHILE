@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G1490 : Lab Manual &amp; Tutorial</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body {
+      overflow-y: auto;
+    }
+    .tutorial-page {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+    }
+    .tutorial-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .concept-card {
+      background: linear-gradient(180deg, #171d29 0%, #10151f 100%);
+      border: 1px solid #303d52;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .concept-card h3 {
+      font-size: 1rem;
+      color: #ffd39b;
+      margin-bottom: 8px;
+    }
+    .concept-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .keyboard-panel {
+      background: #131924;
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .keyboard-panel h2 {
+      font-size: 1.1rem;
+      margin-bottom: 14px;
+      color: #fff3e0;
+    }
+    .key-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .key-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #192130;
+      border: 1px solid #2b384e;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      color: var(--text-main);
+    }
+    .tutorial-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: flex-end;
+    }
+    .tutorial-actions a {
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="tutorial-page">
+    <header class="tutorial-header">
+      <div>
+        <p class="lab-kicker">THERMAL BIO-CONTAINMENT LAB · UNIT G1490</p>
+        <h1 class="lab-title">Operator Field Manual</h1>
+      </div>
+      <div class="tube-rack" aria-hidden="true" style="margin-bottom: 0;">
+        <div class="vacuum-tube"><span class="filament"></span></div>
+        <div class="vacuum-tube"><span class="filament"></span></div>
+      </div>
+    </header>
+
+    <section class="concept-grid" aria-label="Laboratory Systems">
+      <article class="concept-card">
+        <h3>Heat-Gradient Harvesting</h3>
+        <p>Rotate glass filament conduits to channel 1490°C thermal energy from the primary core across the grid, maintaining an unbroken gradient to every active receiver.</p>
+      </article>
+      <article class="concept-card">
+        <h3>Cooling Embers</h3>
+        <p>Each conduit adjustment releases residual tungsten embers. Watch ember dispersion—if a branch loses connection to the core, its filament cools and goes dark.</p>
+      </article>
+      <article class="concept-card">
+        <h3>Thermophile Arrays</h3>
+        <p>Bio-thermal colony clusters thrive only at equilibrium. Every thermophile array in the sector must be simultaneously energized to stabilize the chamber.</p>
+      </article>
+      <article class="concept-card">
+        <h3>Output Chutes</h3>
+        <p>Multi-way T-junctions and cross-bridges act as output chutes, splitting a single thermal stream into parallel pathways to reach distant arrays.</p>
+      </article>
+      <article class="concept-card">
+        <h3>Auxiliary Doors</h3>
+        <p>Insulated cryo-blocks and sealed auxiliary doors block direct routing. Plan your conduit turns around them to avoid dead-end branches.</p>
+      </article>
+      <article class="concept-card">
+        <h3>Overheating Glass Anodes</h3>
+        <p>Powered glass anodes pulse with high-intensity tungsten glow. Keep paths clean and balanced so energy flows smoothly without wasted loops.</p>
+      </article>
+    </section>
+
+    <section class="keyboard-panel" aria-label="Keyboard Controls">
+      <h2>Keyboard &amp; Pointer Controls</h2>
+      <div class="key-grid">
+        <div class="key-item"><kbd>Click / Tap</kbd><span>Rotate conduit 90°</span></div>
+        <div class="key-item"><kbd>R</kbd><span>Reset current sector</span></div>
+        <div class="key-item"><kbd>N</kbd><span>Next sector (when cleared)</span></div>
+        <div class="key-item"><kbd>Esc</kbd><span>Return to Main Menu</span></div>
+      </div>
+    </section>
+
+    <div class="tutorial-actions">
+      <a href="index.html" class="menu-btn" style="width: auto; display: inline-block;">Back to Main Menu</a>
+      <a href="index.html?play=1" class="menu-btn primary-tube" style="width: auto; display: inline-block;">Start Game</a>
+    </div>
+  </div>
+</body>
+</html>
