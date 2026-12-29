@@ -507,10 +507,37 @@
 
       this.totalColonies = totalColonies;
       this.poweredColonies = poweredColonies;
+      this.checkSectorCompletion();
+    }
 
-      if (totalColonies > 0 && poweredColonies === totalColonies && !this.levelCleared) {
-        this.completeLevel(`All ${totalColonies} thermophile colonies thriving at 1490°C.`);
+    checkSectorCompletion() {
+      if (this.levelCleared) return;
+
+      // Level 1 completes when its auxiliary door is powered open
+      if (this.levelIndex === 0) {
+        for (let r = 0; r < this.rows; r += 1) {
+          for (let c = 0; c < this.cols; c += 1) {
+            if (this.grid[r][c].type === "X" && this.grid[r][c].doorOpen) {
+              this.completeLevel("Auxiliary door powered with cooling embers!");
+              return;
+            }
+          }
+        }
+        return;
       }
+
+      if (this.totalColonies === 0 || this.poweredColonies < this.totalColonies) return;
+
+      // Require both output chutes to meet their targets & all receiving auxiliary doors to open
+      for (let r = 0; r < this.rows; r += 1) {
+        for (let c = 0; c < this.cols; c += 1) {
+          const t = this.grid[r][c];
+          if ((t.type === "T" || t.type === "P") && !t.powered) return;
+          if (t.type === "X" && t.receivingHeat && !t.doorOpen) return;
+        }
+      }
+
+      this.completeLevel(`All ${this.totalColonies} colonies, output chutes, and auxiliary doors stabilized!`);
     }
 
     completeLevel(reason) {
@@ -655,9 +682,7 @@
               if (tile.doorPower >= tile.doorRequired) {
                 tile.doorOpen = true;
                 this.spawnEmbers(r, c, 10);
-                if (this.levelIndex === 0) {
-                  this.completeLevel("Auxiliary door powered with cooling embers!");
-                }
+                this.checkSectorCompletion();
               }
             }
             tile.heat = tile.doorOpen ? 620 : -18 + Math.round((tile.doorPower / tile.doorRequired) * 200);
